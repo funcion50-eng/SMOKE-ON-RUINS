@@ -87,8 +87,10 @@ function person(shirt){const g=new THREE.Group();const legs=[];
  box(.9,1,.5,shirt,0,1.5,0,g);box(.55,.55,.55,0xe8b58c,0,2.3,0,g);box(.6,.2,.6,0x3a2a1a,0,2.65,0,g);
  const arms=[];
  for(const s of[-.6,.6]){const a=new THREE.Group();a.position.set(s,1.95,0);box(.28,.65,.32,shirt,0,-.27,0,a);box(.24,.35,.26,0xe8b58c,0,-.76,0,a);g.add(a);arms.push(a)}
- for(const x of[-.13,.13]){box(.13,.09,.03,0xffffff,x,2.37,.285,g);box(.06,.08,.03,0x1c2a44,x,2.37,.302,g);box(.17,.04,.03,0x3a2a1a,x,2.47,.29,g)}
- box(.09,.13,.09,0xd99f78,0,2.26,.31,g);box(.22,.05,.03,0x8a3b36,0,2.12,.29,g);
+ /* cara: ojos entornados, nariz pequeña y mueca */
+ for(const x of[-.13,.13]){box(.13,.05,.03,0xffffff,x,2.355,.285,g);box(.055,.05,.03,0x1c2a44,x,2.355,.302,g);box(.14,.045,.03,0xd99f78,x,2.398,.306,g);box(.14,.015,.03,0x3a2a1a,x,2.376,.31,g);box(.17,.035,.03,0x3a2a1a,x,2.45,.29,g)}
+ box(.055,.065,.05,0xd99f78,0,2.27,.29,g);
+ box(.17,.035,.03,0x8a3b36,-.02,2.13,.29,g);box(.09,.035,.03,0x8a3b36,.095,2.155,.291,g).rotation.z=.6;box(.035,.045,.03,0x8a3b36,-.11,2.118,.29,g);
  g.userData.legs=legs;g.userData.arms=arms;scene.add(g);return g}
 const me={m:person(0x6b4f3a),x:0,z:13,yaw:Math.PI};
 {const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 40px system-ui';g.textAlign='center';g.lineWidth=7;g.strokeStyle='#10151f';g.strokeText('Kyle',128,46);g.fillStyle='#fff';g.fillText('Kyle',128,46);
