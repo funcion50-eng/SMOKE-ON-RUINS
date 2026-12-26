@@ -12,3 +12,4 @@ Abre `index.html` con doble clic (necesita internet para cargar Three.js).
 - E: abrir puertas y usar objetos
 - I: inventario
 - M: móvil (Enter: contestar o colgar)
+- 1-0: usar o guardar el objeto de ese hueco

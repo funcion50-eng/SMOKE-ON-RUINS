@@ -28,6 +28,8 @@ button{font:700 16px system-ui,sans-serif;border:0;border-radius:8px;padding:12p
 @keyframes ring{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
 @media (prefers-reduced-motion:reduce){#phone.ring{animation:none}}
 #who{font-weight:800;font-size:18px}
+#talk{position:absolute;left:50%;bottom:64px;transform:translateX(-50%);width:max-content;max-width:min(520px,90%);background:rgba(16,21,31,.92);border-left:0;border-radius:10px;padding:12px 16px;text-align:center;line-height:1.5}
+#slots button.on{outline:3px solid var(--mark)}
 #fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
 #touch{display:none;position:absolute;inset:auto 0 60px 0;justify-content:space-between;padding-inline:16px;pointer-events:none}
 #touch div{display:grid;grid-template-columns:repeat(3,54px);gap:6px}
@@ -37,6 +39,7 @@ button{font:700 16px system-ui,sans-serif;border:0;border-radius:8px;padding:12p
 <div id="c"></div>
 <div id="bar"><button id="binv">🎒 Inventario (I)</button><button id="bmov">📱 Móvil (M)</button></div>
 <div id="goal" hidden></div>
+<div id="talk" hidden></div>
 <div id="inv" class="panel" hidden><b>Inventario</b><div id="slots"></div></div>
 <div id="phone" class="panel" hidden><div id="who"></div><p id="msg"></p><button id="ok"></button></div>
 <div id="hint" hidden></div>
@@ -47,7 +50,7 @@ button{font:700 16px system-ui,sans-serif;border:0;border-radius:8px;padding:12p
 </div>
 <div id="start">
  <h1>SMOKE ON RUINS</h1>
- <p>W/S para avanzar y retroceder · A/D para girar<br>Shift para correr · E para puertas y objetos<br>I inventario · M móvil</p>
+ <p>W/S para avanzar y retroceder · A/D para girar<br>Shift para correr · E para puertas y objetos<br>I inventario · M móvil · 1-0 usar objeto</p>
  <button id="play">Jugar</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -145,7 +148,7 @@ function person(shirt){const g=new THREE.Group();const legs=[];
 const me={m:person(0x6b4f3a),x:-2,z:-1.5,yaw:0};
 const town={scene,solids,occluders,lx:LIM,lz:LIM,door:[-14,20.4],dist:8,h:4.4,look:2.2,eye:2.2};
 let level=inside;flat.add(me.m);
-function nameTag(who,name){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 40px system-ui';g.textAlign='center';g.lineWidth=7;g.strokeStyle='#10151f';g.strokeText(name,128,46);g.fillStyle='#fff';g.fillText(name,128,46);
+function nameTag(who,name){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 40px system-ui';g.textAlign='center';g.lineWidth=7;g.strokeStyle='#10151f';g.strokeText(name,128,46,244);g.fillStyle='#fff';g.fillText(name,128,46,244);
  const t=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));t.scale.set(2.4,.6,1);t.position.y=3.3;who.add(t)}
 nameTag(me.m,'Kyle');
 let camYaw=0,step=0,drinking=0,drunk=0;
@@ -167,33 +170,72 @@ function useDoor(){
  $('fade').animate([{opacity:1},{opacity:0}],{duration:500});
 }
 
-/* Ron */
-const ron=person(0x2f6b45);ron.position.set(0,.1,7);ron.rotation.y=Math.atan2(-14,13);
-box(.6,.16,.6,0xb83232,0,2.75,0,ron);box(.4,.05,.3,0xb83232,0,2.69,.42,ron);
-nameTag(ron,'Ron');block(0,7,1,1);
 /* inventario, móvil y llamada */
 const inventory=Array(10).fill(null);inventory[0]={icon:'📱',name:'Móvil',use:()=>{$('inv').hidden=true;openPhone()}};
-inventory.forEach((it,i)=>{const b=document.createElement('button');b.textContent=it?it.icon:'';b.title=it?it.name:'Hueco '+(i+1)+' vacío';b.setAttribute('aria-label',b.title);b.onclick=()=>{b.blur();if(it)it.use()};$('slots').appendChild(b)});
-const MSG='¿Qué pasa, tío? ¿Estás listo para tu primera misión? Te espero en la plaza.';
+function drawSlots(){const el=$('slots');el.textContent='';inventory.forEach((it,i)=>{const b=document.createElement('button');b.textContent=it?it.icon:'';b.title=it?it.name:'Hueco '+(i+1)+' vacío';b.setAttribute('aria-label',b.title);if(it&&it.on&&it.on())b.className='on';b.onclick=()=>{b.blur();useSlot(i)};el.appendChild(b)})}
+function useSlot(i){const it=inventory[i];if(playing&&it&&drinking<=0){it.use();drawSlots()}}
+drawSlots();
+const MSG='¿Qué pasa, tío? ¿Estás listo para tu primera misión? Te espero en la esquina de tu casa.';
 let call='none',audio=null,ringTimer=0,met=false;
 function beep(freq,at,len){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+at;o.frequency.value=freq;
  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.02);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+len)}
 const tune=()=>[988,1319,988,1319,1568].forEach((f,i)=>beep(f,i*.14,.12));
 function showPhone(who,msg,btn){$('who').textContent=who;$('msg').textContent=msg;$('ok').textContent=btn;$('phone').hidden=false;$('phone').classList.toggle('ring',call==='ringing')}
-function ring(){call='ringing';showPhone('📞 Ron','Llamada entrante…','Contestar (Enter)');tune();ringTimer=setInterval(tune,1800)}
+function ring(){if(met)return;call='ringing';showPhone('📞 Ron','Llamada entrante…','Contestar (Enter)');tune();ringTimer=setInterval(tune,1800)}
 function answer(){clearInterval(ringTimer);call='talking';beep(660,0,.15);showPhone('Ron',MSG,'Colgar (Enter)')}
-function phoneOk(){if(call==='ringing')return answer();if(call==='talking'){call='done';if(!met){$('goal').textContent='Objetivo: reúnete con Ron en la plaza';$('goal').hidden=false}}$('phone').hidden=true}
+function phoneOk(){if(call==='ringing')return answer();if(call==='talking'){call='done';if(!met){$('goal').textContent='Objetivo: reúnete con Ron en la esquina de tu casa';$('goal').hidden=false}}$('phone').hidden=true}
 function openPhone(){if(!playing||call==='ringing')return;if(!$('phone').hidden)return phoneOk();
  showPhone(call==='done'?'Ron':'Móvil',call==='done'?MSG:'No tienes mensajes.','Cerrar (Enter)')}
-function toggleInv(){if(playing)$('inv').hidden=!$('inv').hidden}
+function toggleInv(){if(playing){drawSlots();$('inv').hidden=!$('inv').hidden}}
 $('ok').onclick=()=>{$('ok').blur();phoneOk()};
 $('binv').onclick=()=>{$('binv').blur();toggleInv()};
 $('bmov').onclick=()=>{$('bmov').blur();openPhone()};
-function meet(){if(met||level!==town||call!=='done'||Math.hypot(me.x,me.z-7)>3)return;met=true;$('goal').textContent='Has encontrado a Ron';setTimeout(()=>$('goal').hidden=true,4000)}
+
+/* Ron, objetos y atraco */
+const BLACK=0x17181c,SKIN=0xe8b58c;
+function balaclava(){const g=new THREE.Group();box(.66,.76,.68,BLACK,0,2.39,0,g);box(.44,.13,.02,SKIN,0,2.37,.345,g);
+ for(const x of[-.11,.11]){box(.1,.05,.02,0xffffff,x,2.36,.358,g);box(.045,.05,.02,0x1c2a44,x,2.36,.37,g)}return g}
+const RON={x:-8.3,z:19.8};
+const ron=person(0x2f6b45);ron.position.set(RON.x,0,RON.z);ron.rotation.y=-2.1;
+ron.add(balaclava());box(.98,.86,.6,BLACK,0,1.55,0,ron);for(const x of[-.24,.24])box(.3,.22,.06,0x2b2d34,x,1.32,.32,ron);
+nameTag(ron,'Ron');block(RON.x,RON.z,1,1);
+function pistolMesh(){const g=new THREE.Group();box(.1,.13,.48,0x2a2d33,0,.04,.14,g);box(.09,.26,.13,BLACK,0,-.12,-.02,g);box(.03,.04,.05,0x777c85,0,.13,.34,g);return g}
+function knifeMesh(){const g=new THREE.Group();box(.09,.1,.24,0x5b3a22,0,0,-.04,g);box(.14,.2,.04,0x777c85,0,0,.1,g);box(.03,.13,.42,0xcfd6de,0,.01,.33,g);box(.03,.07,.14,0xcfd6de,0,.04,.58,g).rotation.x=.35;return g}
+const myMask=balaclava();myMask.visible=false;me.m.add(myMask);
+const held={pistola:pistolMesh(),cuchillo:knifeMesh()};
+for(const k in held){held[k].position.set(0,-.98,.04);held[k].visible=false;me.m.userData.arms[0].add(held[k])}
+let inHandItem=null;
+const ITEMS={
+ pasamontanas:{icon:'🥷',name:'Pasamontañas',on:()=>myMask.visible,use:()=>{myMask.visible=!myMask.visible}},
+ pistola:{icon:'🔫',name:'Pistola',on:()=>inHandItem==='pistola',use:()=>holdItem('pistola')},
+ cuchillo:{icon:'🔪',name:'Cuchillo de caza',on:()=>inHandItem==='cuchillo',use:()=>holdItem('cuchillo')}};
+function holdItem(k){inHandItem=inHandItem===k?null:k}
+const pickups=[];
+function spawnItems(){
+ const maskItem=balaclava();maskItem.children.forEach(c=>c.position.y-=2.39);
+ for(const[key,model,scale,x,z]of[['pasamontanas',maskItem,1,-7.4,16.6],['pistola',pistolMesh(),2,-5.6,18.4],['cuchillo',knifeMesh(),1.8,-5.6,21.4]]){
+  const g=new THREE.Group();model.scale.setScalar(scale);model.rotation.y=Math.PI/2;g.add(model);g.position.set(x,1.5,z);
+  const tag=new THREE.Group();tag.position.y=-2.5;nameTag(tag,ITEMS[key].name);tag.children[0].scale.set(2.4,.6,1);g.add(tag);
+  scene.add(g);pickups.push({key,g,model,wait:.8})}
+}
+let talk=0;
+function say(text){$('talk').textContent=text;$('talk').hidden=false;talk=8}
+function goal(text){$('goal').textContent=text;$('goal').hidden=!text}
+function story(dt,t){
+ if(talk>0){talk-=dt;if(talk<=0)$('talk').hidden=true}
+ held.pistola.visible=inHandItem==='pistola'&&drinking<=0;held.cuchillo.visible=inHandItem==='cuchillo'&&drinking<=0;
+ if(level!==town)return;
+ if(!met&&Math.hypot(me.x-RON.x,me.z-RON.z)<3.2){met=true;clearInterval(ringTimer);call='done';$('phone').hidden=true;
+  say('Ron: «Hola. Toma estos objetos y prepárate para tu primer atraco.»');goal('Recoge los tres objetos');spawnItems();beep(660,0,.15)}
+ for(let i=pickups.length-1;i>=0;i--){const p=pickups[i];p.wait-=dt;p.model.rotation.y+=dt*1.6;p.g.position.y=1.5+Math.sin(t*3+i)*.18;
+  if(p.wait<=0&&Math.hypot(me.x-p.g.position.x,me.z-p.g.position.z)<1.2){scene.remove(p.g);pickups.splice(i,1);
+   inventory[inventory.indexOf(null)]=ITEMS[p.key];beep(880,0,.1);beep(1175,.1,.12);
+   goal(pickups.length?'Recoge los objetos ('+(3-pickups.length)+'/3)':'Abre el inventario (I) y equípate para el atraco')}}
+}
 
 /* controles */
 const keys={};
-function press(k,on){if(on&&!keys[k]){if(k==='KeyE')act();if(k==='KeyI')toggleInv();if(k==='KeyM')openPhone();if(k==='Enter'&&!$('phone').hidden)phoneOk()}keys[k]=on}
+function press(k,on){if(on&&!keys[k]){if(k==='KeyE')act();if(k==='KeyI')toggleInv();if(k==='KeyM')openPhone();if(/^Digit/.test(k))useSlot((+k[5]+9)%10);if(k==='Enter'&&!$('phone').hidden)phoneOk()}keys[k]=on}
 addEventListener('keydown',e=>{if(/^(Arrow|Space|Enter)/.test(e.code))e.preventDefault();press(e.code,true)});
 addEventListener('keyup',e=>press(e.code,false));
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
@@ -241,7 +283,7 @@ function camera(dt){
 }
 let last=performance.now();
 function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
- if(playing){update(dt);meet()}
+ if(playing){update(dt);story(dt,now/1000)}
  me.m.position.set(me.x,0,me.z);me.m.rotation.y=me.yaw;
  camera(dt);ren.render(level.scene,cam);
  $('hint').hidden=!(playing&&drinking<=0&&(nearBeer()||nearDoor()));$('hint').textContent=nearBeer()?'E: beber la cerveza':level===inside?'E: salir a la calle':'E: entrar en casa';requestAnimationFrame(loop)}
