@@ -26,7 +26,7 @@ button{font:700 16px system-ui,sans-serif;border:0;border-radius:8px;padding:12p
 </div>
 <div id="start">
  <h1>SMOKE ON RUINS</h1>
- <p>WASD o flechas para moverte · Shift para correr<br>Arrastra con el ratón para girar la cámara</p>
+ <p>W/S para avanzar y retroceder · A/D para girar<br>Shift para correr</p>
  <button id="play">Jugar</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -45,6 +45,11 @@ const mats={};const mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({colo
 const cube=new THREE.BoxGeometry(1,1,1);
 function box(w,h,d,c,x,y,z,parent=scene){const m=new THREE.Mesh(cube,typeof c==='number'?mat(c):c);m.scale.set(w,h,d);m.position.set(x,y,z);parent.add(m);return m}
 /* pueblo */
+const occluders=[];
+function occluder(parts){const box3=new THREE.Box3(),meshes=[];
+ for(const p of parts){p.updateMatrixWorld(true);box3.expandByObject(p);p.traverse(m=>{if(m.isMesh){m.material=m.material.clone();meshes.push(m)}})}
+ occluders.push({box:box3,meshes,a:1})}
+function group(build){const n=scene.children.length;build();occluder(scene.children.slice(n))}
 const solids=[];
 const block=(x,z,w,d)=>solids.push([x-w/2,x+w/2,z-d/2,z+d/2]);
 box(600,1,600,0x6f9455,0,-.5,0);
@@ -65,20 +70,26 @@ function house(x,z,face,wall,roof,h=6){const g=new THREE.Group();g.position.set(
  box(1,2.4,1,0x8a5a48,3,h+2.6,-1,g);
  const turned=Math.abs(Math.sin(face))>.5;block(x,z,turned?8:10,turned?10:8)}
 const W=[0xe8dcc0,0xd9b48f,0xf1ece2,0xc9937a,0xcfc3a5],R=[0xa8452f,0x8c3b2a,0x6e4a3c,0xb5623a];
-let n=0;const put=(x,z,f)=>{house(x,z,f,W[n%5],R[n%4],n%3?5.5:7);n++};
+let n=0;const put=(x,z,f)=>{group(()=>house(x,z,f,W[n%5],R[n%4],n%3?5.5:7));n++};
 for(const p of[-33,-16,16,33]){put(p===-16?-14:p===16?14:p,-25,0);put(p===-16?-14:p===16?14:p,25,Math.PI)}
 for(const p of[-13,13]){put(-26,p,Math.PI/2);put(26,p,-Math.PI/2)}
 /* iglesia */
+group(()=>{
 box(7,16,7,0xbdb2a0,-39,8,-13);const cone=new THREE.Mesh(new THREE.ConeGeometry(5.4,7,4),mat(0x6e4a3c));cone.position.set(-39,19.5,-13);cone.rotation.y=Math.PI/4;scene.add(cone);
 box(.2,3,.7,0x3a2a1a,-35.45,1.5,-13);box(.3,2,.3,0x333333,-39,23.5,-13);box(1.2,.3,.3,0x333333,-39,23.8,-13);block(-39,-13,7,7);
-for(const[x,z]of[[-43,-40],[-25,-42],[-9,-39],[11,-42],[29,-39],[43,-32],[42,-9],[43,13],[39,37],[22,42],[9,39],[-11,42],[-27,39],[-43,33],[-42,11],[-14,-14],[14,-14],[-14,14],[14,14]]){box(.7,3,.7,0x6b4a2b,x,1.5,z);box(2.8,2.8,2.8,0x3d7a3a,x,4.2,z);box(1.8,1.4,1.8,0x4a8c42,x,6.2,z);block(x,z,.8,.8)}
+});
+for(const[x,z]of[[-43,-40],[-25,-42],[-9,-39],[11,-42],[29,-39],[43,-32],[42,-9],[43,13],[39,37],[22,42],[9,39],[-11,42],[-27,39],[-43,33],[-42,11],[-14,-14],[14,-14],[-14,14],[14,14]]){group(()=>{box(.7,3,.7,0x6b4a2b,x,1.5,z);box(2.8,2.8,2.8,0x3d7a3a,x,4.2,z);box(1.8,1.4,1.8,0x4a8c42,x,6.2,z)});block(x,z,.8,.8)}
 
 /* Kyle */
 
 function person(shirt){const g=new THREE.Group();const legs=[];
  for(const s of[-.22,.22]){const l=new THREE.Group();l.position.set(s,1,0);box(.34,1,.34,0x2c3550,0,-.5,0,l);g.add(l);legs.push(l)}
  box(.9,1,.5,shirt,0,1.5,0,g);box(.55,.55,.55,0xe8b58c,0,2.3,0,g);box(.6,.2,.6,0x3a2a1a,0,2.65,0,g);
- g.userData.legs=legs;scene.add(g);return g}
+ const arms=[];
+ for(const s of[-.6,.6]){const a=new THREE.Group();a.position.set(s,1.95,0);box(.28,.65,.32,shirt,0,-.27,0,a);box(.24,.35,.26,0xe8b58c,0,-.76,0,a);g.add(a);arms.push(a)}
+ for(const x of[-.13,.13]){box(.13,.09,.03,0xffffff,x,2.37,.285,g);box(.06,.08,.03,0x1c2a44,x,2.37,.302,g);box(.17,.04,.03,0x3a2a1a,x,2.47,.29,g)}
+ box(.09,.13,.09,0xd99f78,0,2.26,.31,g);box(.22,.05,.03,0x8a3b36,0,2.12,.29,g);
+ g.userData.legs=legs;g.userData.arms=arms;scene.add(g);return g}
 const me={m:person(0x6b4f3a),x:0,z:13,yaw:Math.PI};
 {const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 40px system-ui';g.textAlign='center';g.lineWidth=7;g.strokeStyle='#10151f';g.strokeText('Kyle',128,46);g.fillStyle='#fff';g.fillText('Kyle',128,46);
  const t=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));t.scale.set(2.4,.6,1);t.position.y=3.3;me.m.add(t)}
@@ -91,9 +102,6 @@ addEventListener('keydown',e=>{if(/^(Arrow|Space)/.test(e.code))e.preventDefault
 addEventListener('keyup',e=>press(e.code,false));
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 for(const b of document.querySelectorAll('[data-k]')){b.onpointerdown=e=>{e.preventDefault();press(b.dataset.k,true)};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>press(b.dataset.k,false)}
-let px=null;ren.domElement.onpointerdown=e=>{px=e.clientX;ren.domElement.setPointerCapture(e.pointerId)};
-ren.domElement.onpointermove=e=>{if(px!==null){camYaw-=(e.clientX-px)*.006;px=e.clientX}};
-ren.domElement.onpointerup=ren.domElement.onpointercancel=()=>px=null;
 let playing=false;$('play').onclick=()=>{playing=true;$('start').hidden=true;$('start').style.display='none';$('play').blur();window.focus()};
 
 function hits(x,z,r){
@@ -103,22 +111,33 @@ function hits(x,z,r){
 const K=(a,b)=>keys[a]||keys[b]?1:0;
 function update(dt){
  const f=K('KeyW','ArrowUp')-K('KeyS','ArrowDown'),r=K('KeyD','ArrowRight')-K('KeyA','ArrowLeft');
- if(f||r){const len=Math.hypot(f,r),sp=(keys.ShiftLeft||keys.ShiftRight?11:5.5)*dt/len;
-  const mx=(Math.sin(camYaw)*f-Math.cos(camYaw)*r)*sp,mz=(Math.cos(camYaw)*f+Math.sin(camYaw)*r)*sp;
+ const speed=keys.ShiftLeft||keys.ShiftRight?11:5.5;
+ me.yaw-=r*2.6*dt;
+ if(f){const sp=f*speed*(f<0?.6:1)*dt,mx=Math.sin(me.yaw)*sp,mz=Math.cos(me.yaw)*sp;
   if(!hits(me.x+mx,me.z,.6))me.x+=mx;if(!hits(me.x,me.z+mz,.6))me.z+=mz;
-  me.yaw=Math.atan2(mx,mz);step+=sp*len*1.2}else step=0;
- me.m.userData.legs.forEach((l,i)=>l.rotation.x=Math.sin(step)*.7*(i?1:-1));
+  step+=sp*1.2}else if(r)step+=4*dt;else step=0;
+ camYaw=me.yaw;
+ const run=keys.ShiftLeft||keys.ShiftRight,sw=Math.sin(step);
+ me.m.userData.legs.forEach((l,i)=>l.rotation.x=sw*(run?.95:.65)*(i?1:-1));
+ me.m.userData.arms.forEach((a,i)=>a.rotation.x=sw*(run?1.2:.55)*(i?-1:1));
 }
-function camera(){
- const d=8;let k=1;
- for(let i=1;i<=16;i++){const q=i/16;if(hits(me.x-Math.sin(camYaw)*d*q,me.z-Math.cos(camYaw)*d*q,.3)){k=Math.max(.2,(i-1)/16);break}}
- cam.position.set(me.x-Math.sin(camYaw)*d*k,4.4+(1-k)*4,me.z-Math.cos(camYaw)*d*k);
+const ray=new THREE.Ray(),head=new THREE.Vector3(),hit=new THREE.Vector3();
+function camera(dt){
+ /* distancia fija: lo que tape a Kyle se vuelve transparente */
+ cam.position.set(me.x-Math.sin(camYaw)*8,4.4,me.z-Math.cos(camYaw)*8);
  cam.lookAt(me.x,2.2,me.z);
+ head.set(me.x,2.2,me.z);const len=head.distanceTo(cam.position);
+ ray.origin.copy(head);ray.direction.copy(cam.position).sub(head).normalize();
+ for(const o of occluders){
+  const covers=o.box.containsPoint(cam.position)||(ray.intersectBox(o.box,hit)!==null&&hit.distanceTo(head)<len+1);
+  o.a+=((covers?.2:1)-o.a)*Math.min(1,10*dt);
+  for(const m of o.meshes){const t=o.a<.99;if(m.material.transparent!==t){m.material.transparent=t;m.material.needsUpdate=true}m.material.opacity=o.a;m.material.depthWrite=!t}
+ }
 }
 let last=performance.now();
 function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
  if(playing)update(dt);
  me.m.position.set(me.x,0,me.z);me.m.rotation.y=me.yaw;
- camera();ren.render(scene,cam);requestAnimationFrame(loop)}
+ camera(dt);ren.render(scene,cam);requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script>

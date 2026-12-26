@@ -6,6 +6,6 @@ Juego 3D en el navegador (Three.js).
 Abre `index.html` con doble clic (necesita internet para cargar Three.js).
 
 ## Controles
-- WASD o flechas: moverse
+- W/S o flechas arriba/abajo: avanzar y retroceder
+- A/D o flechas izquierda/derecha: girar
 - Shift: correr
-- Ratón (arrastrar): girar cámara
