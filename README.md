@@ -10,3 +10,5 @@ Abre `index.html` con doble clic (necesita internet para cargar Three.js).
 - A/D o flechas izquierda/derecha: girar
 - Shift: correr
 - E: abrir puertas y usar objetos
+- I: inventario
+- M: móvil (Enter: contestar o colgar)

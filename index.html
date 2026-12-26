@@ -15,6 +15,19 @@ h1{margin:0;font-size:40px;letter-spacing:-.02em}
 p{margin:0;line-height:1.7}
 button{font:700 16px system-ui,sans-serif;border:0;border-radius:8px;padding:12px 28px;background:var(--mark);color:var(--ink);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 #hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);white-space:nowrap;background:rgba(16,21,31,.82);border-radius:8px;padding:8px 14px}
+[hidden]{display:none!important}
+#bar{position:absolute;top:12px;right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px}
+#bar button,#phone button{padding:8px 12px;font-size:14px}
+#goal{position:absolute;top:60px;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));width:fit-content;background:rgba(16,21,31,.82);border-radius:8px;padding:8px 14px}
+.panel{position:absolute;background:var(--ink);border:2px solid var(--paper);border-radius:14px;padding:14px;text-align:center}
+#inv{left:50%;top:50%;transform:translate(-50%,-50%)}
+#slots{display:grid;grid-template-columns:repeat(5,52px);gap:6px;margin-top:10px}
+#slots button{width:52px;height:52px;padding:0;font-size:26px;background:#2a3346;border:1px solid #55617a}
+#phone{right:max(16px,env(safe-area-inset-right,0px));top:64px;width:200px;min-height:230px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;border-width:6px;border-color:#444c5e;border-radius:26px}
+#phone.ring{animation:ring .15s linear infinite alternate}
+@keyframes ring{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
+@media (prefers-reduced-motion:reduce){#phone.ring{animation:none}}
+#who{font-weight:800;font-size:18px}
 #fade{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
 #touch{display:none;position:absolute;inset:auto 0 60px 0;justify-content:space-between;padding-inline:16px;pointer-events:none}
 #touch div{display:grid;grid-template-columns:repeat(3,54px);gap:6px}
@@ -22,6 +35,10 @@ button{font:700 16px system-ui,sans-serif;border:0;border-radius:8px;padding:12p
 @media (pointer:coarse){#touch{display:flex}}
 </style>
 <div id="c"></div>
+<div id="bar"><button id="binv">🎒 Inventario (I)</button><button id="bmov">📱 Móvil (M)</button></div>
+<div id="goal" hidden></div>
+<div id="inv" class="panel" hidden><b>Inventario</b><div id="slots"></div></div>
+<div id="phone" class="panel" hidden><div id="who"></div><p id="msg"></p><button id="ok"></button></div>
 <div id="hint" hidden></div>
 <div id="fade"></div>
 <div id="touch">
@@ -30,7 +47,7 @@ button{font:700 16px system-ui,sans-serif;border:0;border-radius:8px;padding:12p
 </div>
 <div id="start">
  <h1>SMOKE ON RUINS</h1>
- <p>W/S para avanzar y retroceder · A/D para girar<br>Shift para correr · E para abrir puertas y usar objetos</p>
+ <p>W/S para avanzar y retroceder · A/D para girar<br>Shift para correr · E para puertas y objetos<br>I inventario · M móvil</p>
  <button id="play">Jugar</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -128,8 +145,9 @@ function person(shirt){const g=new THREE.Group();const legs=[];
 const me={m:person(0x6b4f3a),x:-2,z:-1.5,yaw:0};
 const town={scene,solids,occluders,lx:LIM,lz:LIM,door:[-14,20.4],dist:8,h:4.4,look:2.2,eye:2.2};
 let level=inside;flat.add(me.m);
-{const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 40px system-ui';g.textAlign='center';g.lineWidth=7;g.strokeStyle='#10151f';g.strokeText('Kyle',128,46);g.fillStyle='#fff';g.fillText('Kyle',128,46);
- const t=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));t.scale.set(2.4,.6,1);t.position.y=3.3;me.m.add(t)}
+function nameTag(who,name){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 40px system-ui';g.textAlign='center';g.lineWidth=7;g.strokeStyle='#10151f';g.strokeText(name,128,46);g.fillStyle='#fff';g.fillText(name,128,46);
+ const t=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));t.scale.set(2.4,.6,1);t.position.y=3.3;who.add(t)}
+nameTag(me.m,'Kyle');
 let camYaw=0,step=0,drinking=0,drunk=0;
 /* cerveza */
 function bottle(){const g=new THREE.Group();
@@ -149,14 +167,40 @@ function useDoor(){
  $('fade').animate([{opacity:1},{opacity:0}],{duration:500});
 }
 
+/* Ron */
+const ron=person(0x2f6b45);ron.position.set(0,.1,7);ron.rotation.y=Math.atan2(-14,13);
+box(.6,.16,.6,0xb83232,0,2.75,0,ron);box(.4,.05,.3,0xb83232,0,2.69,.42,ron);
+nameTag(ron,'Ron');block(0,7,1,1);
+/* inventario, móvil y llamada */
+const inventory=Array(10).fill(null);inventory[0]={icon:'📱',name:'Móvil',use:()=>{$('inv').hidden=true;openPhone()}};
+inventory.forEach((it,i)=>{const b=document.createElement('button');b.textContent=it?it.icon:'';b.title=it?it.name:'Hueco '+(i+1)+' vacío';b.setAttribute('aria-label',b.title);b.onclick=()=>{b.blur();if(it)it.use()};$('slots').appendChild(b)});
+const MSG='¿Qué pasa, tío? ¿Estás listo para tu primera misión? Te espero en la plaza.';
+let call='none',audio=null,ringTimer=0,met=false;
+function beep(freq,at,len){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+at;o.frequency.value=freq;
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.12,t+.02);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+len)}
+const tune=()=>[988,1319,988,1319,1568].forEach((f,i)=>beep(f,i*.14,.12));
+function showPhone(who,msg,btn){$('who').textContent=who;$('msg').textContent=msg;$('ok').textContent=btn;$('phone').hidden=false;$('phone').classList.toggle('ring',call==='ringing')}
+function ring(){call='ringing';showPhone('📞 Ron','Llamada entrante…','Contestar (Enter)');tune();ringTimer=setInterval(tune,1800)}
+function answer(){clearInterval(ringTimer);call='talking';beep(660,0,.15);showPhone('Ron',MSG,'Colgar (Enter)')}
+function phoneOk(){if(call==='ringing')return answer();if(call==='talking'){call='done';if(!met){$('goal').textContent='Objetivo: reúnete con Ron en la plaza';$('goal').hidden=false}}$('phone').hidden=true}
+function openPhone(){if(!playing||call==='ringing')return;if(!$('phone').hidden)return phoneOk();
+ showPhone(call==='done'?'Ron':'Móvil',call==='done'?MSG:'No tienes mensajes.','Cerrar (Enter)')}
+function toggleInv(){if(playing)$('inv').hidden=!$('inv').hidden}
+$('ok').onclick=()=>{$('ok').blur();phoneOk()};
+$('binv').onclick=()=>{$('binv').blur();toggleInv()};
+$('bmov').onclick=()=>{$('bmov').blur();openPhone()};
+function meet(){if(met||level!==town||call!=='done'||Math.hypot(me.x,me.z-7)>3)return;met=true;$('goal').textContent='Has encontrado a Ron';setTimeout(()=>$('goal').hidden=true,4000)}
+
 /* controles */
 const keys={};
-function press(k,on){if(on&&!keys[k]&&k==='KeyE')act();keys[k]=on}
-addEventListener('keydown',e=>{if(/^(Arrow|Space)/.test(e.code))e.preventDefault();press(e.code,true)});
+function press(k,on){if(on&&!keys[k]){if(k==='KeyE')act();if(k==='KeyI')toggleInv();if(k==='KeyM')openPhone();if(k==='Enter'&&!$('phone').hidden)phoneOk()}keys[k]=on}
+addEventListener('keydown',e=>{if(/^(Arrow|Space|Enter)/.test(e.code))e.preventDefault();press(e.code,true)});
 addEventListener('keyup',e=>press(e.code,false));
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
 for(const b of document.querySelectorAll('[data-k]')){b.onpointerdown=e=>{e.preventDefault();press(b.dataset.k,true)};b.onpointerup=b.onpointercancel=b.onpointerleave=()=>press(b.dataset.k,false)}
-let playing=false;$('play').onclick=()=>{playing=true;$('start').hidden=true;$('start').style.display='none';$('play').blur();window.focus()};
+let playing=false;$('play').onclick=()=>{playing=true;$('start').hidden=true;$('start').style.display='none';$('play').blur();window.focus();
+ try{audio=new (window.AudioContext||window.webkitAudioContext)();audio.resume()}catch(e){}
+ setTimeout(ring,3000)};
 
 function hits(x,z,r){
  if(Math.abs(x)>level.lx-r||Math.abs(z)>level.lz-r)return true;
@@ -197,7 +241,7 @@ function camera(dt){
 }
 let last=performance.now();
 function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
- if(playing)update(dt);
+ if(playing){update(dt);meet()}
  me.m.position.set(me.x,0,me.z);me.m.rotation.y=me.yaw;
  camera(dt);ren.render(level.scene,cam);
  $('hint').hidden=!(playing&&drinking<=0&&(nearBeer()||nearDoor()));$('hint').textContent=nearBeer()?'E: beber la cerveza':level===inside?'E: salir a la calle':'E: entrar en casa';requestAnimationFrame(loop)}
