@@ -73,8 +73,8 @@ const cam=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,600);
 const ren=new THREE.WebGLRenderer({antialias:true});
 ren.setPixelRatio(Math.min(devicePixelRatio,1.5));ren.setSize(innerWidth,innerHeight);$('c').appendChild(ren.domElement);
 addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight)});
-scene.add(new THREE.HemisphereLight(0xffffff,0x556655,.8));
-const sun=new THREE.DirectionalLight(0xfff2d0,.65);sun.position.set(60,100,30);scene.add(sun);
+scene.add(new THREE.HemisphereLight(0xffe1c2,0x4d4a63,.66));
+const sun=new THREE.DirectionalLight(0xffac60,.9);sun.position.set(60,100,30);scene.add(sun);
 const mats={};const mat=c=>mats[c]||(mats[c]=new THREE.MeshLambertMaterial({color:c}));
 const cube=new THREE.BoxGeometry(1,1,1);
 function box(w,h,d,c,x,y,z,parent=scene){const m=new THREE.Mesh(cube,typeof c==='number'?mat(c):c);m.scale.set(w,h,d);m.position.set(x,y,z);parent.add(m);return m}
@@ -389,6 +389,25 @@ function standUp(){if(!sitting)return;me.x=sitting[0]-Math.sign(sitting[0])*1.5;
  me.m.userData.legs.forEach(l=>l.rotation.x=0);me.m.userData.arms.forEach(a=>a.rotation.x=0)}
 function sitPose(){if(sitting)me.m.userData.legs.forEach(l=>l.rotation.x=-Math.PI/2)}
 
+/* sol de la tarde y sombras */
+ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;
+{const c=document.createElement('canvas');c.width=4;c.height=256;const g=c.getContext('2d'),gr=g.createLinearGradient(0,0,0,256);
+ gr.addColorStop(0,'#5f7fb8');gr.addColorStop(.14,'#b7a6b8');gr.addColorStop(.29,'#f6b57e');gr.addColorStop(1,'#f6b57e');g.fillStyle=gr;g.fillRect(0,0,4,256);
+ scene.background=new THREE.CanvasTexture(c);scene.fog.color.set(0xe9b08a)}
+const SUN_DIR=new THREE.Vector3(-.8,.42,.45).normalize();
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.bias=-.0005;sun.shadow.normalBias=.04;
+Object.assign(sun.shadow.camera,{left:-45,right:45,top:45,bottom:-45,near:1,far:220});sun.shadow.camera.updateProjectionMatrix();
+scene.add(sun.target);
+const disc=new THREE.Group(),DISC_DIR=new THREE.Vector3(-.85,.22,.45).normalize();
+for(const[r,c,o]of[[11,0xfff0b8,1],[18,0xffc76a,.35],[28,0xffa860,.16]]){const m=new THREE.Mesh(new THREE.CircleGeometry(r,32),new THREE.MeshBasicMaterial({color:c,transparent:true,opacity:o,fog:false,depthWrite:false}));disc.add(m)}
+scene.add(disc);
+function shade(root){root.traverse(m=>{if(!m.isMesh||m.material.isMeshBasicMaterial)return;m.receiveShadow=true;m.castShadow=!(m.geometry===cube&&m.scale.y<.3&&m.scale.x*m.scale.z>4)})}
+shade(scene);shade(me.m);
+function sunStep(){
+ sun.target.position.set(me.x,0,me.z);sun.position.copy(SUN_DIR).multiplyScalar(100).add(sun.target.position);
+ disc.position.copy(DISC_DIR).multiplyScalar(420).add(cam.position);disc.lookAt(cam.position);
+}
+
 /* controles */
 const keys={};
 function press(k,on){if(on&&!keys[k]){if(k==='KeyE')act();if(k==='Space')jump();if(k==='KeyI')toggleInv();if(k==='KeyM')openPhone();if(k==='KeyY')toggleSaves();if(/^Digit/.test(k))useSlot((+k[5]+9)%10);if(k==='Enter'&&!$('phone').hidden)phoneOk()}keys[k]=on}
@@ -448,7 +467,7 @@ function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
  if(playing){update(dt);story(dt,now/1000);reward();smokeStep(dt);moveSound(dt);sitPose()}
  minimap();
  me.m.position.set(me.x,jumpY,me.z);me.m.rotation.y=me.yaw;
- camera(dt);ren.render(level.scene,cam);
+ camera(dt);sunStep();ren.render(level.scene,cam);
  $('hint').hidden=!(playing&&drinking<=0&&smoking<=0&&(porroReady||!!sitting||nearBeer()||!!nearBench()||!!nearDoor()));$('hint').textContent=porroReady?'E: fumar el porro':sitting?'E: levantarse':nearBench()?'E: sentarse':nearBeer()?'E: beber la cerveza':nearDoor()?.label||'';requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script>
