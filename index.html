@@ -46,11 +46,11 @@ button{font:700 16px system-ui,sans-serif;border:0;border-radius:8px;padding:12p
 <div id="fade"></div>
 <div id="touch">
  <div><span></span><button data-k="KeyW">▲</button><span></span><button data-k="KeyA">◀</button><button data-k="KeyS">▼</button><button data-k="KeyD">▶</button></div>
- <div style="grid-template-columns:80px;align-content:end"><button data-k="KeyE">Usar</button><button data-k="ShiftLeft">Correr</button></div>
+ <div style="grid-template-columns:80px;align-content:end"><button data-k="KeyE">Usar</button><button data-k="Space">Saltar</button><button data-k="ShiftLeft">Correr</button></div>
 </div>
 <div id="start">
  <h1>SMOKE ON RUINS</h1>
- <p>W/S para avanzar y retroceder · A/D para girar<br>Shift para correr · E para puertas y objetos<br>I inventario · M móvil · 1-0 usar objeto</p>
+ <p>W/S para avanzar y retroceder · A/D para girar<br>Shift para correr · Espacio para saltar · E para puertas y objetos<br>I inventario · M móvil · 1-0 usar objeto</p>
  <button id="play">Jugar</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -298,9 +298,27 @@ function smokeStep(dt){
  const fov=65+Math.sin(t*1.1)*7*k;if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
 }
 
+/* pasos y salto */
+let jumpY=0,jumpV=0,stepCount=0,noiseBuf=null;
+function noise(len,freq,vol){if(!audio)return;
+ if(!noiseBuf){noiseBuf=audio.createBuffer(1,audio.sampleRate*.3,audio.sampleRate);const d=noiseBuf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ const src=audio.createBufferSource(),f=audio.createBiquadFilter(),g=audio.createGain(),t=audio.currentTime;
+ src.buffer=noiseBuf;f.type='lowpass';f.frequency.value=freq;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+len);
+ src.connect(f).connect(g).connect(audio.destination);src.start(t);src.stop(t+len)}
+function jumpSound(){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+ o.type='square';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(520,t+.16);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);
+ o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.2)}
+function jump(){if(!playing||jumpY>0||jumpV>0||drinking>0||smoking>0)return;jumpV=7.5;jumpSound()}
+function moveSound(dt){
+ if(jumpY>0||jumpV>0){jumpV-=22*dt;jumpY+=jumpV*dt;if(jumpY<=0){jumpY=0;jumpV=0;noise(.18,500,.5)}}
+ /* un paso cada vez que una pierna toca el suelo; dentro suena a madera o baldosa */
+ const n=Math.floor(step/Math.PI);
+ if(n!==stepCount){stepCount=n;if(step&&!jumpY)noise(.09,level===town?900:1800,.3)}
+}
+
 /* controles */
 const keys={};
-function press(k,on){if(on&&!keys[k]){if(k==='KeyE')act();if(k==='KeyI')toggleInv();if(k==='KeyM')openPhone();if(/^Digit/.test(k))useSlot((+k[5]+9)%10);if(k==='Enter'&&!$('phone').hidden)phoneOk()}keys[k]=on}
+function press(k,on){if(on&&!keys[k]){if(k==='KeyE')act();if(k==='Space')jump();if(k==='KeyI')toggleInv();if(k==='KeyM')openPhone();if(/^Digit/.test(k))useSlot((+k[5]+9)%10);if(k==='Enter'&&!$('phone').hidden)phoneOk()}keys[k]=on}
 addEventListener('keydown',e=>{if(/^(Arrow|Space|Enter)/.test(e.code))e.preventDefault();press(e.code,true)});
 addEventListener('keyup',e=>press(e.code,false));
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
@@ -353,8 +371,8 @@ function camera(dt){
 }
 let last=performance.now();
 function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
- if(playing){update(dt);story(dt,now/1000);reward();smokeStep(dt)}
- me.m.position.set(me.x,0,me.z);me.m.rotation.y=me.yaw;
+ if(playing){update(dt);story(dt,now/1000);reward();smokeStep(dt);moveSound(dt)}
+ me.m.position.set(me.x,jumpY,me.z);me.m.rotation.y=me.yaw;
  camera(dt);ren.render(level.scene,cam);
  $('hint').hidden=!(playing&&drinking<=0&&smoking<=0&&(porroReady||nearBeer()||!!nearDoor()));$('hint').textContent=porroReady?'E: fumar el porro':nearBeer()?'E: beber la cerveza':nearDoor()?.label||'';requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
