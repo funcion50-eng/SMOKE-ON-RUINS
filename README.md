@@ -24,3 +24,7 @@ Abre `index.html` con doble clic (necesita internet para cargar Three.js).
 - M: móvil (Enter: contestar o colgar)
 - 1-0: usar o guardar el objeto de ese hueco
 - Espacio: saltar
+- Y: guardados (clic para cargar)
+
+## Guardados
+La partida se guarda sola en dos puntos de la historia: al recoger los objetos de Ron y al volver con él después del atraco. Los guardados se quedan en tu navegador.

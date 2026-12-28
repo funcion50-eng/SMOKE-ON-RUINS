@@ -16,9 +16,15 @@ p{margin:0;line-height:1.7}
 button{font:700 16px system-ui,sans-serif;border:0;border-radius:8px;padding:12px 28px;background:var(--mark);color:var(--ink);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none}
 #hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);white-space:nowrap;background:rgba(16,21,31,.82);border-radius:8px;padding:8px 14px}
 [hidden]{display:none!important}
-#bar{position:absolute;top:12px;right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px}
+#bar{position:absolute;top:12px;right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px;max-width:calc(100% - 170px)}
 #bar button,#phone button{padding:8px 12px;font-size:14px}
-#goal{position:absolute;top:60px;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));width:fit-content;background:rgba(16,21,31,.82);border-radius:8px;padding:8px 14px}
+#map{position:absolute;top:12px;left:max(16px,env(safe-area-inset-left,0px));width:130px;height:130px;border-radius:50%;border:3px solid var(--paper)}
+#toast{position:absolute;left:50%;top:22%;transform:translateX(-50%);width:max-content;max-width:90%;background:rgba(16,21,31,.92);border:2px solid var(--cash);border-radius:10px;padding:10px 16px;text-align:center}
+#saves{left:50%;top:50%;transform:translate(-50%,-50%);width:min(320px,80%);z-index:2}
+#savelist{display:grid;gap:8px;margin-top:10px}
+#savelist button{font-size:14px;padding:12px}
+#savelist button:disabled{background:#2a3346;color:#aab3c5;cursor:default}
+#goal{position:absolute;top:156px;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));width:fit-content;background:rgba(16,21,31,.82);border-radius:8px;padding:8px 14px}
 .panel{position:absolute;background:var(--ink);border:2px solid var(--paper);border-radius:14px;padding:14px;text-align:center}
 #inv{left:50%;top:50%;transform:translate(-50%,-50%)}
 #slots{display:grid;grid-template-columns:repeat(5,52px);gap:6px;margin-top:10px}
@@ -37,8 +43,11 @@ button{font:700 16px system-ui,sans-serif;border:0;border-radius:8px;padding:12p
 @media (pointer:coarse){#touch{display:flex}}
 </style>
 <div id="c"></div>
-<div id="bar"><button id="binv">🎒 Inventario (I)</button><button id="bmov">📱 Móvil (M)</button></div>
+<div id="bar"><button id="binv">🎒 Inventario (I)</button><button id="bmov">📱 Móvil (M)</button><button id="bsav">💾 Guardados (Y)</button></div>
+<canvas id="map" width="280" height="280" aria-label="Minimapa"></canvas>
 <div id="goal" hidden></div>
+<div id="toast" hidden></div>
+<div id="saves" class="panel" hidden><b>Guardados</b><div id="savelist"></div></div>
 <div id="talk" hidden></div>
 <div id="inv" class="panel" hidden><b>Inventario</b><div id="slots"></div></div>
 <div id="phone" class="panel" hidden><div id="who"></div><p id="msg"></p><button id="ok"></button></div>
@@ -51,7 +60,7 @@ button{font:700 16px system-ui,sans-serif;border:0;border-radius:8px;padding:12p
 <div id="start">
  <h1>SMOKE ON RUINS</h1>
  <p><b style="color:var(--mark)">+18</b> · Recomendado para mayores de 18 años<br>Contiene un atraco, armas, alcohol y drogas</p>
- <p>W/S para avanzar y retroceder · A/D para girar<br>Shift para correr · Espacio para saltar · E para puertas y objetos<br>I inventario · M móvil · 1-0 usar objeto</p>
+ <p>W/S para avanzar y retroceder · A/D para girar<br>Shift para correr · Espacio para saltar · E para puertas y objetos<br>I inventario · M móvil · Y guardados · 1-0 usar objeto</p>
  <button id="play">Jugar</button>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -262,7 +271,7 @@ function story(dt,t){
    p.where.scene.remove(p.g);pickups.splice(i,1);inventory[free]=ITEMS[p.key];drawSlots();beep(880,0,.1);beep(1175,.1,.12);
    if(p.key==='dinero')goal('Vuelve con Ron, en la esquina de tu casa');
    else if(p.key==='porro')goal('Abre el inventario (I) y haz clic en el porro');
-   else{const left=pickups.filter(o=>o.key!=='dinero'&&o.key!=='porro').length;goal(left?'Recoge los objetos ('+(3-left)+'/3)':'Equípate (I) y atraca la gasolinera, al este')}}}
+   else{const left=pickups.filter(o=>o.key!=='dinero'&&o.key!=='porro').length;goal(left?'Recoge los objetos ('+(3-left)+'/3)':'Equípate (I) y atraca la gasolinera, al este');if(!left)save(1)}}}
  /* dependiente */
  const threat=level===store&&inHandItem!==null&&drinking<=0;
  handsUp+=((threat?1:0)-handsUp)*Math.min(1,8*dt);
@@ -286,7 +295,7 @@ function reward(){
  if(rewarded||i<0||level!==town||Math.hypot(me.x-RON.x,me.z-RON.z)>=3.2)return;
  rewarded=true;ITEMS.dinero.name='Fajo de 400';drawSlots();
  say('Ron: «Bien hecho, tío. Tú te quedas 400 y yo 100. Toma una recompensa.»');goal('Recoge tu recompensa');
- const model=jointMesh(),holder=new THREE.Group();holder.add(model);addPickup('porro',holder,2.6,-6.6,18,town);beep(660,0,.15)}
+ const model=jointMesh(),holder=new THREE.Group();holder.add(model);addPickup('porro',holder,2.6,-6.6,18,town);beep(660,0,.15);save(2)}
 function puff(){const m=new THREE.Mesh(new THREE.SphereGeometry(.09,8,6),new THREE.MeshBasicMaterial({color:0xdddddd,transparent:true,opacity:.6,depthWrite:false}));
  m.position.set(me.x+Math.sin(me.yaw)*.5+(Math.random()-.5)*.2,2.2,me.z+Math.cos(me.yaw)*.5+(Math.random()-.5)*.2);level.scene.add(m);puffs.push({m,life:1.8,where:level.scene})}
 let puffWait=0;
@@ -317,9 +326,63 @@ function moveSound(dt){
  if(n!==stepCount){stepCount=n;if(step&&!jumpY)noise(.09,level===town?900:1800,.3)}
 }
 
+/* guardados en puntos fijos de la historia */
+const PHONE=inventory[0],SAVE_NAMES={1:'Punto 1 · Los objetos de Ron',2:'Punto 2 · El reparto del botín'};
+let saves={},toastTimer=0;
+try{saves=JSON.parse(localStorage.getItem('smoke-saves'))||{}}catch(e){}
+function toast(text){$('toast').textContent=text;$('toast').hidden=false;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').hidden=true,3500)}
+function save(n){saves[n]={x:me.x,z:me.z,yaw:me.yaw,date:new Date().toLocaleString('es-ES',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})};
+ try{localStorage.setItem('smoke-saves',JSON.stringify(saves));toast('💾 Partida guardada: '+SAVE_NAMES[n])}catch(e){toast('No se puede guardar en este navegador')}}
+function drawSaves(){const el=$('savelist');el.textContent='';
+ for(const n of[1,2]){const b=document.createElement('button'),d=saves[n];b.textContent=SAVE_NAMES[n]+(d?' ('+d.date+')':' · 🔒 sin alcanzar');b.disabled=!d;b.onclick=()=>{b.blur();load(n)};el.appendChild(b)}}
+function toggleSaves(){if(!playing)return;drawSaves();$('saves').hidden=!$('saves').hidden;$('inv').hidden=true}
+function load(n){const d=saves[n];if(!d)return;
+ clearInterval(ringTimer);call='done';$('phone').hidden=true;$('talk').hidden=true;$('saves').hidden=true;$('inv').hidden=true;talk=0;
+ for(const p of pickups)p.where.scene.remove(p.g);pickups.length=0;
+ met=true;robbed=rewarded=n===2;porroReady=false;smoking=drinking=high=drunk=jumpY=jumpV=handsUp=step=0;inHandItem=null;
+ myMask.visible=inHand.visible=inMouth.visible=false;beer.visible=true;me.m.userData.arms.forEach(a=>a.rotation.set(0,0,0));
+ ITEMS.dinero.name=n===2?'Fajo de 400':'Fajo de 500';
+ inventory.fill(null);[PHONE,ITEMS.pasamontanas,ITEMS.pistola,ITEMS.cuchillo].forEach((it,i)=>inventory[i]=it);
+ if(n===2)inventory[4]=ITEMS.dinero;drawSlots();
+ level=town;level.scene.add(me.m);me.x=d.x;me.z=d.z;me.yaw=camYaw=d.yaw;
+ if(n===2){const h=new THREE.Group();h.add(jointMesh());addPickup('porro',h,2.6,-6.6,18,town);goal('Recoge tu recompensa')}else goal('Equípate (I) y atraca la gasolinera, al este');
+ $('fade').animate([{opacity:1},{opacity:0}],{duration:500});toast('Partida cargada: '+SAVE_NAMES[n])}
+$('bsav').onclick=()=>{$('bsav').blur();toggleSaves()};
+
+/* minimapa que señala el objetivo */
+const map=$('map').getContext('2d');
+function target(){
+ const find=k=>pickups.find(p=>p.key===k),at=p=>p&&{place:p.where,x:p.g.position.x,z:p.g.position.z},ronAt={place:town,x:RON.x,z:RON.z};
+ if(!met)return ronAt;
+ if(rewarded)return at(find('porro'));
+ if(find('dinero'))return at(find('dinero'));
+ if(inventory.includes(ITEMS.dinero))return ronAt;
+ const item=pickups.find(p=>p.key!=='porro');if(item)return at(item);
+ return level===store?{place:store,x:0,z:-2.2}:{place:town,x:62,z:-18.6};
+}
+function minimap(){
+ const inTown=level===town,s=inTown?3:14,goalAt=target();
+ const rect=(x,z,w,d,c)=>{map.fillStyle=c;map.fillRect(140+(me.x-x)*s-w*s/2,140+(me.z-z)*s-d*s/2,w*s,d*s)};
+ map.setTransform(1,0,0,1,0,0);map.fillStyle=inTown?'#4f7a3d':'#10151f';map.fillRect(0,0,280,280);
+ map.translate(140,140);map.rotate(camYaw);map.translate(-140,-140);
+ if(inTown){rect(0,0,12,96,'#b59f7c');rect(0,0,96,12,'#b59f7c');rect(65,0,34,12,'#b59f7c');rect(63,-16,26,21,'#8e9096');rect(0,0,34,34,'#d5c6a8')}
+ else rect(0,0,level.lx*2,level.lz*2,'#8a7d6b');
+ for(const b of level.solids)rect((b[0]+b[1])/2,(b[2]+b[3])/2,b[1]-b[0],b[3]-b[2],inTown?'#5a4a42':'#4a3f36');
+ if(inTown)rect(62,-23,14,7,'#c8262c');
+ for(const d of level.doors)rect(d.x,d.z,inTown?3:1,inTown?3:1,'#6fd3ff');
+ map.setTransform(1,0,0,1,0,0);
+ if(goalAt){let{x,z}=goalAt;
+  if(goalAt.place!==level){const d=level.doors.find(o=>o.to===goalAt.place)||level.doors.find(o=>o.to===town);x=d.x;z=d.z}
+  const dx=(me.x-x)*s,dz=(me.z-z)*s,c=Math.cos(camYaw),n=Math.sin(camYaw);let px=dx*c-dz*n,py=dx*n+dz*c;
+  const k=Math.min(1,120/Math.hypot(px,py));px=140+px*k;py=140+py*k;
+  map.strokeStyle='#ffcc33';map.lineWidth=5;map.setLineDash([10,9]);map.beginPath();map.moveTo(140,140);map.lineTo(px,py);map.stroke();map.setLineDash([]);
+  map.fillStyle='#ffcc33';map.strokeStyle='#10151f';map.lineWidth=4;map.beginPath();map.arc(px,py,13,0,7);map.fill();map.stroke()}
+ map.fillStyle='#ff7a1a';map.strokeStyle='#fff';map.lineWidth=3;map.beginPath();map.moveTo(140,124);map.lineTo(152,153);map.lineTo(128,153);map.closePath();map.fill();map.stroke();
+}
+
 /* controles */
 const keys={};
-function press(k,on){if(on&&!keys[k]){if(k==='KeyE')act();if(k==='Space')jump();if(k==='KeyI')toggleInv();if(k==='KeyM')openPhone();if(/^Digit/.test(k))useSlot((+k[5]+9)%10);if(k==='Enter'&&!$('phone').hidden)phoneOk()}keys[k]=on}
+function press(k,on){if(on&&!keys[k]){if(k==='KeyE')act();if(k==='Space')jump();if(k==='KeyI')toggleInv();if(k==='KeyM')openPhone();if(k==='KeyY')toggleSaves();if(/^Digit/.test(k))useSlot((+k[5]+9)%10);if(k==='Enter'&&!$('phone').hidden)phoneOk()}keys[k]=on}
 addEventListener('keydown',e=>{if(/^(Arrow|Space|Enter)/.test(e.code))e.preventDefault();press(e.code,true)});
 addEventListener('keyup',e=>press(e.code,false));
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false});
@@ -373,6 +436,7 @@ function camera(dt){
 let last=performance.now();
 function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
  if(playing){update(dt);story(dt,now/1000);reward();smokeStep(dt);moveSound(dt)}
+ minimap();
  me.m.position.set(me.x,jumpY,me.z);me.m.rotation.y=me.yaw;
  camera(dt);ren.render(level.scene,cam);
  $('hint').hidden=!(playing&&drinking<=0&&smoking<=0&&(porroReady||nearBeer()||!!nearDoor()));$('hint').textContent=porroReady?'E: fumar el porro':nearBeer()?'E: beber la cerveza':nearDoor()?.label||'';requestAnimationFrame(loop)}
