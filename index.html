@@ -108,7 +108,7 @@ for(const[x,z]of[[-43,-40],[-25,-42],[-9,-39],[11,-42],[29,-39],[43,-32],[42,-9]
 const flat=new THREE.Scene();flat.background=new THREE.Color(0x10151f);
 flat.add(new THREE.HemisphereLight(0xfff4e0,0x554433,.85));
 {const l=new THREE.DirectionalLight(0xffe8c0,.45);l.position.set(3,8,-4);flat.add(l)}
-const inside={scene:flat,solids:[],occluders:[],lx:6,lz:5,door:[3,4.2],dist:6,h:5.6,look:1.6,eye:.5};
+const inside={scene:flat,solids:[],occluders:[],lx:6,lz:5,doors:[],dist:6,h:5.6,look:1.6,eye:.5};
 {const b=(w,h,d,c,x,y,z)=>box(w,h,d,c,x,y,z,flat);
  const solid=(x,z,w,d)=>inside.solids.push([x-w/2,x+w/2,z-d/2,z+d/2]);
  const wall=parts=>occluder(parts,inside.occluders);
@@ -133,6 +133,31 @@ const inside={scene:flat,solids:[],occluders:[],lx:6,lz:5,door:[3,4.2],dist:6,h:
  for(const s of[-1,1]){b(.7,.1,.7,0x6b4a2b,2+s*1.4,.65,-2.8);b(.1,.8,.7,0x6b4a2b,2+s*1.72,1.05,-2.8);b(.5,.6,.5,0x4a3422,2+s*1.4,.3,-2.8);solid(2+s*1.4,-2.8,.7,.7)}
 }
 
+/* gasolinera */
+box(34,.04,12,0x9b8566,65,.03,0);
+box(26,.08,21,0x8e9096,63,.07,-16);
+function signMesh(text,w,h){const c=document.createElement('canvas');c.width=512;c.height=96;const g=c.getContext('2d');g.fillStyle='#c8262c';g.fillRect(0,0,512,96);g.fillStyle='#fff';g.font='bold 64px system-ui';g.textAlign='center';g.fillText(text,256,70,490);
+ return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}))}
+group(()=>{box(14,5,7,0xe9e4d8,62,2.5,-23);box(14.4,.5,7.4,0xc8262c,62,5.2,-23);box(2.2,3.2,.2,0x33414f,62,1.6,-19.45);box(.12,.5,.1,0xe8c34a,62.7,1.6,-19.3);
+ for(const x of[57.5,66.5])box(3.6,2,.15,0x9fd0f0,x,2.3,-19.45);const s=signMesh('GASOLINERA',8,1.5);s.position.set(62,4.2,-19.4);scene.add(s)});
+block(62,-23,14,7);
+group(()=>{box(14,.5,6,0xc8262c,62,5.6,-11);for(const x of[55.8,68.2])box(.35,5.4,.35,0xdddddd,x,2.7,-11)});
+for(const x of[55.8,68.2])block(x,-11,.5,.5);
+for(const x of[59,65]){box(2,.3,1.2,0x777777,x,.25,-11);box(1,2,.7,0xd83a3a,x,1.4,-11);box(.7,.5,.05,0x9fd0f0,x,1.9,-10.63);block(x,-11,2,1.2)}
+
+/* tienda de la gasolinera: escenario aparte */
+const shop=new THREE.Scene();shop.background=new THREE.Color(0x10151f);
+shop.add(new THREE.HemisphereLight(0xffffff,0x556070,.9));
+{const l=new THREE.DirectionalLight(0xffffff,.35);l.position.set(-3,8,4);shop.add(l)}
+const store={scene:shop,solids:[],occluders:[],lx:7,lz:6,dist:6,h:5.8,look:1.6,eye:.5,doors:[]};
+{const b=(w,h,d,c,x,y,z)=>box(w,h,d,c,x,y,z,shop),solid=(x,z,w,d)=>store.solids.push([x-w/2,x+w/2,z-d/2,z+d/2]),wall=p=>occluder(p,store.occluders),C=0xdfe6e8;
+ b(14,.2,12,0xb9bfc4,0,-.1,0);for(let x=-6;x<=6;x+=2)b(.03,.01,12,0x8f969c,x,.01,0);
+ wall([b(.2,4,12,C,-7.1,2,0)]);wall([b(.2,4,12,C,7.1,2,0)]);wall([b(14.4,4,.2,C,0,2,-6.1),b(14,.4,.05,0xc8262c,0,3.4,-5.97)]);
+ wall([b(14.4,4,.2,C,0,2,6.1),b(2,3.2,.12,0x33414f,0,1.6,5.96),b(.14,.5,.14,0xe8c34a,-.7,1.6,5.86)]);
+ b(6,1.2,1,0x8a5a32,0,.6,-2.2);b(6.2,.1,1.15,0x3b3f47,0,1.25,-2.2);b(.8,.5,.6,0x222222,-1.8,1.55,-2.2);solid(0,-2.2,6,1);solid(-5,-2.2,4,1);solid(5,-2.2,4,1);
+ b(4,1.2,1,0x8a5a32,-5,.6,-2.2);b(4,1.2,1,0x8a5a32,5,.6,-2.2);
+ for(const x of[-5.2,5.2]){const p=[b(1.2,1.8,4,0x6b7280,x,.9,2)];for(const y of[.75,1.45,2.0])for(let i=0;i<6;i++)p.push(b(.9,.4,.4,[0xd83a3a,0x2f6fe0,0xf2b42c,0x27a567][(i+Math.round(y))%4],x,y,.35+i*.65));wall(p);solid(x,2,1.2,4)}}
+
 /* Kyle */
 
 function person(shirt){const g=new THREE.Group();const legs=[];
@@ -146,8 +171,11 @@ function person(shirt){const g=new THREE.Group();const legs=[];
  box(.17,.035,.03,0x8a3b36,-.02,2.13,.29,g);box(.09,.035,.03,0x8a3b36,.095,2.155,.291,g).rotation.z=.6;box(.035,.045,.03,0x8a3b36,-.11,2.118,.29,g);
  g.userData.legs=legs;g.userData.arms=arms;scene.add(g);return g}
 const me={m:person(0x6b4f3a),x:-2,z:-1.5,yaw:0};
-const town={scene,solids,occluders,lx:LIM,lz:LIM,door:[-14,20.4],dist:8,h:4.4,look:2.2,eye:2.2};
+const town={scene,solids,occluders,lx:80,lz:LIM,doors:[],dist:8,h:4.4,look:2.2,eye:2.2};
 let level=inside;flat.add(me.m);
+const door=(from,x,z,to,sx,sz,yaw,label)=>from.doors.push({x,z,to,sx,sz,yaw,label});
+door(inside,3,4.2,town,-14,19.2,Math.PI,'E: salir a la calle');door(town,-14,20.4,inside,3,2.8,Math.PI,'E: entrar en casa');
+door(town,62,-18.6,store,0,4.2,Math.PI,'E: entrar en la tienda');door(store,0,5.2,town,62,-17.4,0,'E: salir de la tienda');
 function nameTag(who,name){const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');g.font='bold 40px system-ui';g.textAlign='center';g.lineWidth=7;g.strokeStyle='#10151f';g.strokeText(name,128,46,244);g.fillStyle='#fff';g.fillText(name,128,46,244);
  const t=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));t.scale.set(2.4,.6,1);t.position.y=3.3;who.add(t)}
 nameTag(me.m,'Kyle');
@@ -162,11 +190,10 @@ const inHand=bottle();inHand.position.set(.06,-.98,0);inHand.visible=false;me.m.
 const nearBeer=()=>level===inside&&beer.visible&&Math.hypot(me.x-2,me.z+2.8)<2.3;
 function drink(){beer.visible=false;inHand.visible=true;drinking=2.2;step=0}
 function act(){if(!playing||drinking>0)return;if(nearBeer())drink();else useDoor()}
-const nearDoor=()=>Math.hypot(me.x-level.door[0],me.z-level.door[1])<1.7;
+const nearDoor=()=>level.doors.find(d=>Math.hypot(me.x-d.x,me.z-d.z)<1.7);
 function useDoor(){
- if(!playing||!nearDoor())return;
- const out=level===inside;level=out?town:inside;level.scene.add(me.m);
- me.x=level.door[0];me.z=level.door[1]+(out?-1.2:-1.4);me.yaw=camYaw=Math.PI;step=0;
+ const d=playing&&nearDoor();if(!d)return;
+ level=d.to;level.scene.add(me.m);me.x=d.sx;me.z=d.sz;me.yaw=camYaw=d.yaw;step=0;
  $('fade').animate([{opacity:1},{opacity:0}],{duration:500});
 }
 
@@ -204,6 +231,7 @@ function knifeMesh(){const g=new THREE.Group();box(.09,.1,.24,0x5b3a22,0,0,-.04,
 const myMask=balaclava();myMask.visible=false;me.m.add(myMask);
 const held={pistola:pistolMesh(),cuchillo:knifeMesh()};
 for(const k in held){held[k].position.set(0,-.98,.04);held[k].visible=false;me.m.userData.arms[0].add(held[k])}
+held.pistola.rotation.x=Math.PI/2;
 let inHandItem=null;
 const ITEMS={
  pasamontanas:{icon:'🥷',name:'Pasamontañas',on:()=>myMask.visible,use:()=>{myMask.visible=!myMask.visible}},
@@ -211,26 +239,35 @@ const ITEMS={
  cuchillo:{icon:'🔪',name:'Cuchillo de caza',on:()=>inHandItem==='cuchillo',use:()=>holdItem('cuchillo')}};
 function holdItem(k){inHandItem=inHandItem===k?null:k}
 const pickups=[];
+const clerk=person(0xc8262c);shop.add(clerk);clerk.position.set(0,0,-3.6);box(.62,.16,.62,0xc8262c,0,2.75,0,clerk);box(.4,.05,.3,0xc8262c,0,2.69,.42,clerk);nameTag(clerk,'Dependiente');
+function moneyMesh(){const g=new THREE.Group();for(let i=0;i<5;i++){box(.7,.07,.36,0x5cbf6a,0,i*.08,0,g)}box(.16,.42,.38,0xf4ecd2,0,.16,0,g);return g}
+let robbed=false,handsUp=0;
+ITEMS.dinero={icon:'💵',name:'Fajo de 500',use:()=>{}};
+function addPickup(key,model,scale,x,z,where){const g=new THREE.Group();model.scale.setScalar(scale);g.add(model);g.position.set(x,1.5,z);
+ const tag=new THREE.Group();tag.position.y=-2.5;nameTag(tag,ITEMS[key].name);g.add(tag);where.scene.add(g);pickups.push({key,g,model,wait:.8,where})}
 function spawnItems(){
  const maskItem=balaclava();maskItem.children.forEach(c=>c.position.y-=2.39);
- for(const[key,model,scale,x,z]of[['pasamontanas',maskItem,1,-7.4,16.6],['pistola',pistolMesh(),2,-5.6,18.4],['cuchillo',knifeMesh(),1.8,-5.6,21.4]]){
-  const g=new THREE.Group();model.scale.setScalar(scale);model.rotation.y=Math.PI/2;g.add(model);g.position.set(x,1.5,z);
-  const tag=new THREE.Group();tag.position.y=-2.5;nameTag(tag,ITEMS[key].name);tag.children[0].scale.set(2.4,.6,1);g.add(tag);
-  scene.add(g);pickups.push({key,g,model,wait:.8})}
-}
+ addPickup('pasamontanas',maskItem,1,-7.4,16.6,town);addPickup('pistola',pistolMesh(),2,-5.6,18.4,town);addPickup('cuchillo',knifeMesh(),1.8,-5.6,21.4,town)}
 let talk=0;
 function say(text){$('talk').textContent=text;$('talk').hidden=false;talk=8}
 function goal(text){$('goal').textContent=text;$('goal').hidden=!text}
 function story(dt,t){
  if(talk>0){talk-=dt;if(talk<=0)$('talk').hidden=true}
  held.pistola.visible=inHandItem==='pistola'&&drinking<=0;held.cuchillo.visible=inHandItem==='cuchillo'&&drinking<=0;
- if(level!==town)return;
- if(!met&&Math.hypot(me.x-RON.x,me.z-RON.z)<3.2){met=true;clearInterval(ringTimer);call='done';$('phone').hidden=true;
+ if(inHandItem==='pistola'&&drinking<=0)me.m.userData.arms[0].rotation.set(-Math.PI/2,0,0);
+ for(let i=pickups.length-1;i>=0;i--){const p=pickups[i];if(p.where!==level)continue;
+  p.wait-=dt;p.model.rotation.y+=dt*1.6;p.g.position.y=1.5+Math.sin(t*3+i)*.18;
+  if(p.wait<=0&&Math.hypot(me.x-p.g.position.x,me.z-p.g.position.z)<1.2){const free=inventory.indexOf(null);if(free<0)continue;
+   p.where.scene.remove(p.g);pickups.splice(i,1);inventory[free]=ITEMS[p.key];drawSlots();beep(880,0,.1);beep(1175,.1,.12);
+   if(p.key==='dinero')goal('¡Tienes el fajo de 500!');
+   else{const left=pickups.filter(o=>o.key!=='dinero').length;goal(left?'Recoge los objetos ('+(3-left)+'/3)':'Equípate (I) y atraca la gasolinera, al este')}}}
+ /* dependiente */
+ const threat=level===store&&inHandItem!==null&&drinking<=0;
+ handsUp+=((threat?1:0)-handsUp)*Math.min(1,8*dt);
+ clerk.userData.arms.forEach((a,i)=>a.rotation.set(-2.95*handsUp,0,(i?.18:-.18)*handsUp));
+ if(threat&&!robbed){robbed=true;say('Dependiente: «¡Oh, no, no me hagas nada! ¡Toma el dinero!»');addPickup('dinero',moneyMesh(),1.3,1.6,-.6,store);goal('Coge el dinero');beep(520,0,.2)}
+ if(level===town&&!met&&Math.hypot(me.x-RON.x,me.z-RON.z)<3.2){met=true;clearInterval(ringTimer);call='done';$('phone').hidden=true;
   say('Ron: «Hola. Toma estos objetos y prepárate para tu primer atraco.»');goal('Recoge los tres objetos');spawnItems();beep(660,0,.15)}
- for(let i=pickups.length-1;i>=0;i--){const p=pickups[i];p.wait-=dt;p.model.rotation.y+=dt*1.6;p.g.position.y=1.5+Math.sin(t*3+i)*.18;
-  if(p.wait<=0&&Math.hypot(me.x-p.g.position.x,me.z-p.g.position.z)<1.2){scene.remove(p.g);pickups.splice(i,1);
-   inventory[inventory.indexOf(null)]=ITEMS[p.key];beep(880,0,.1);beep(1175,.1,.12);
-   goal(pickups.length?'Recoge los objetos ('+(3-pickups.length)+'/3)':'Abre el inventario (I) y equípate para el atraco')}}
 }
 
 /* controles */
@@ -286,6 +323,6 @@ function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
  if(playing){update(dt);story(dt,now/1000)}
  me.m.position.set(me.x,0,me.z);me.m.rotation.y=me.yaw;
  camera(dt);ren.render(level.scene,cam);
- $('hint').hidden=!(playing&&drinking<=0&&(nearBeer()||nearDoor()));$('hint').textContent=nearBeer()?'E: beber la cerveza':level===inside?'E: salir a la calle':'E: entrar en casa';requestAnimationFrame(loop)}
+ $('hint').hidden=!(playing&&drinking<=0&&(nearBeer()||!!nearDoor()));$('hint').textContent=nearBeer()?'E: beber la cerveza':nearDoor()?.label||'';requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script>
