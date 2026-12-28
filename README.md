@@ -19,7 +19,7 @@ Abre `index.html` con doble clic (necesita internet para cargar Three.js).
 - W/S o flechas arriba/abajo: avanzar y retroceder
 - A/D o flechas izquierda/derecha: girar
 - Shift: correr
-- E: abrir puertas y usar objetos
+- E: abrir puertas, usar objetos y sentarse en los bancos
 - I: inventario
 - M: móvil (Enter: contestar o colgar)
 - 1-0: usar o guardar el objeto de ese hueco

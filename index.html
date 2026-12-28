@@ -199,7 +199,7 @@ const beer=bottle();beer.position.set(2.62,1.17,-2.45);flat.add(beer);
 const inHand=bottle();inHand.position.set(.06,-.98,0);inHand.visible=false;me.m.userData.arms[0].add(inHand);
 const nearBeer=()=>level===inside&&beer.visible&&Math.hypot(me.x-2,me.z+2.8)<2.3;
 function drink(){porroReady=false;beer.visible=false;inHand.visible=true;drinking=2.2;step=0}
-function act(){if(!playing||drinking>0||smoking>0)return;if(porroReady)smoke();else if(nearBeer())drink();else useDoor()}
+function act(){if(!playing||drinking>0||smoking>0)return;if(porroReady)smoke();else if(sitting)standUp();else if(nearBeer())drink();else if(nearBench())sit(nearBench());else useDoor()}
 const nearDoor=()=>level.doors.find(d=>Math.hypot(me.x-d.x,me.z-d.z)<1.7);
 function useDoor(){
  const d=playing&&nearDoor();if(!d)return;
@@ -318,7 +318,7 @@ function noise(len,freq,vol){if(!audio)return;
 function jumpSound(){if(!audio)return;const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
  o.type='square';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(520,t+.16);g.gain.setValueAtTime(.08,t);g.gain.exponentialRampToValueAtTime(.001,t+.2);
  o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.2)}
-function jump(){if(!playing||jumpY>0||jumpV>0||drinking>0||smoking>0)return;jumpV=7.5;jumpSound()}
+function jump(){if(sitting)return standUp();if(!playing||jumpY>0||jumpV>0||drinking>0||smoking>0)return;jumpV=7.5;jumpSound()}
 function moveSound(dt){
  if(jumpY>0||jumpV>0){jumpV-=22*dt;jumpY+=jumpV*dt;if(jumpY<=0){jumpY=0;jumpV=0;noise(.18,500,.5)}}
  /* un paso cada vez que una pierna toca el suelo; dentro suena a madera o baldosa */
@@ -339,7 +339,7 @@ function toggleSaves(){if(!playing)return;drawSaves();$('saves').hidden=!$('save
 function load(n){const d=saves[n];if(!d)return;
  clearInterval(ringTimer);call='done';$('phone').hidden=true;$('talk').hidden=true;$('saves').hidden=true;$('inv').hidden=true;talk=0;
  for(const p of pickups)p.where.scene.remove(p.g);pickups.length=0;
- met=true;robbed=rewarded=n===2;porroReady=false;smoking=drinking=high=drunk=jumpY=jumpV=handsUp=step=0;inHandItem=null;
+ sitting=null;me.m.userData.legs.forEach(l=>l.rotation.x=0);met=true;robbed=rewarded=n===2;porroReady=false;smoking=drinking=high=drunk=jumpY=jumpV=handsUp=step=0;inHandItem=null;
  myMask.visible=inHand.visible=inMouth.visible=false;beer.visible=true;me.m.userData.arms.forEach(a=>a.rotation.set(0,0,0));
  ITEMS.dinero.name=n===2?'Fajo de 400':'Fajo de 500';
  inventory.fill(null);[PHONE,ITEMS.pasamontanas,ITEMS.pistola,ITEMS.cuchillo].forEach((it,i)=>inventory[i]=it);
@@ -380,6 +380,15 @@ function minimap(){
  map.fillStyle='#ff7a1a';map.strokeStyle='#fff';map.lineWidth=3;map.beginPath();map.moveTo(140,124);map.lineTo(152,153);map.lineTo(128,153);map.closePath();map.fill();map.stroke();
 }
 
+/* bancos de la plaza */
+const BENCHES=[[-12,-7],[12,-7],[-12,7],[12,7]];
+let sitting=null;
+const nearBench=()=>level===town&&!sitting&&!jumpY&&BENCHES.find(([x,z])=>Math.hypot(me.x-x,me.z-z)<2.3);
+function sit(b){sitting=b;me.x=b[0]+Math.sign(b[0])*.1;me.z=b[1];me.yaw=camYaw=-Math.sign(b[0])*Math.PI/2;step=0}
+function standUp(){if(!sitting)return;me.x=sitting[0]-Math.sign(sitting[0])*1.5;sitting=null;
+ me.m.userData.legs.forEach(l=>l.rotation.x=0);me.m.userData.arms.forEach(a=>a.rotation.x=0)}
+function sitPose(){if(sitting)me.m.userData.legs.forEach(l=>l.rotation.x=-Math.PI/2)}
+
 /* controles */
 const keys={};
 function press(k,on){if(on&&!keys[k]){if(k==='KeyE')act();if(k==='Space')jump();if(k==='KeyI')toggleInv();if(k==='KeyM')openPhone();if(k==='KeyY')toggleSaves();if(/^Digit/.test(k))useSlot((+k[5]+9)%10);if(k==='Enter'&&!$('phone').hidden)phoneOk()}keys[k]=on}
@@ -408,6 +417,7 @@ function update(dt){
   if(drinking<=0){arm.rotation.set(0,0,0);inHand.visible=false;drunk=20}
   return}
  const f=K('KeyW','ArrowUp')-K('KeyS','ArrowDown'),r=K('KeyD','ArrowRight')-K('KeyA','ArrowLeft');
+ if(sitting){if(K('KeyW','ArrowUp')||K('KeyS','ArrowDown'))standUp();else{me.m.userData.arms.forEach(a=>a.rotation.set(-.35,0,0));return}}
  const speed=keys.ShiftLeft||keys.ShiftRight?11:5.5;
  me.yaw-=r*2.6*dt;
  if(f){const sp=f*speed*(f<0?.6:1)*dt,mx=Math.sin(me.yaw)*sp,mz=Math.cos(me.yaw)*sp;
@@ -435,10 +445,10 @@ function camera(dt){
 }
 let last=performance.now();
 function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000));last=now;
- if(playing){update(dt);story(dt,now/1000);reward();smokeStep(dt);moveSound(dt)}
+ if(playing){update(dt);story(dt,now/1000);reward();smokeStep(dt);moveSound(dt);sitPose()}
  minimap();
  me.m.position.set(me.x,jumpY,me.z);me.m.rotation.y=me.yaw;
  camera(dt);ren.render(level.scene,cam);
- $('hint').hidden=!(playing&&drinking<=0&&smoking<=0&&(porroReady||nearBeer()||!!nearDoor()));$('hint').textContent=porroReady?'E: fumar el porro':nearBeer()?'E: beber la cerveza':nearDoor()?.label||'';requestAnimationFrame(loop)}
+ $('hint').hidden=!(playing&&drinking<=0&&smoking<=0&&(porroReady||!!sitting||nearBeer()||!!nearBench()||!!nearDoor()));$('hint').textContent=porroReady?'E: fumar el porro':sitting?'E: levantarse':nearBench()?'E: sentarse':nearBeer()?'E: beber la cerveza':nearDoor()?.label||'';requestAnimationFrame(loop)}
 requestAnimationFrame(loop);
 </script>
