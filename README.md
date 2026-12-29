@@ -4,6 +4,8 @@
 
 Juego 3D en el navegador (Three.js).
 
+## [▶ JUGAR](https://funcion50-eng.github.io/SMOKE-ON-RUINS/)
+
 ## ¿Por qué +18?
 - **Delitos:** el protagonista participa en un atraco a una gasolinera.
 - **Armas y violencia:** se usan una pistola y un cuchillo para amenazar a un dependiente.
@@ -12,8 +14,8 @@ Juego 3D en el navegador (Three.js).
 
 Todo es ficción. El juego no pretende animar a nadie a hacer nada de esto en la vida real.
 
-## Jugar
-Abre `index.html` con doble clic (necesita internet para cargar Three.js).
+## Cómo jugar
+Pulsa **[▶ JUGAR](https://funcion50-eng.github.io/SMOKE-ON-RUINS/)** y el juego se abre en el navegador, sin descargar nada.
 
 ## Controles
 - W/S o flechas arriba/abajo: avanzar y retroceder
