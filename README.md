@@ -21,6 +21,8 @@ Pulsa **[▶ JUGAR](https://funcion50-eng.github.io/SMOKE-ON-RUINS/)** y el jueg
 - W/S o flechas arriba/abajo: avanzar y retroceder
 - A/D o flechas izquierda/derecha: girar
 - Shift: correr
+- P o Esc: menú de pausa (datos, sonido, calidad gráfica y reiniciar)
+- N: activar o quitar el sonido
 - E: abrir puertas, usar objetos y sentarse en los bancos
 - I: inventario
 - M: móvil (Enter: contestar o colgar)
