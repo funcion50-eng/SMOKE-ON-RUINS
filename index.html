@@ -321,7 +321,7 @@ function story(dt,t){
  if(level===town&&!met&&Math.hypot(me.x-RON.x,me.z-RON.z)<3.2){met=true;clearInterval(ringTimer);call='done';$('phone').hidden=true;
   say('Ron: «Hola. Toma estos objetos y prepárate para tu primer atraco.»');goal('Recoge los tres objetos');spawnItems();beep(660,0,.15)}
  if(level===town&&smoked&&!busTalk&&smoking<=0&&!sitting&&Math.hypot(me.x-RON.x,me.z-RON.z)<3.2){busTalk=true;
-  say('Ron: «Tío, lo has hecho genial. Ve al bus que te está esperando. En la ciudad te espera un tipo, no desaproveches las oportunidades.»');talk=12;goal('Ve al bus que te espera en el camino del sur');beep(660,0,.15)}
+  say('Ron: «Tío, lo has hecho genial. Ve al bus que te está esperando. En la ciudad te espera un tipo, no desaproveches las oportunidades.»');talk=12;goal('Ve al bus que te espera en el camino del norte');beep(660,0,.15)}
  if(level===town&&busTalk&&!loading&&Math.hypot(me.x-BUSDOOR.x,me.z-BUSDOOR.z)<1.8)travel();
 }
 
@@ -659,8 +659,8 @@ function decorStep(dt,t){
  drops.instanceMatrix.needsUpdate=true;
 }
 
-/* parada de bus en el camino sur */
-const BUSDOOR={x:-5.3,z:35.8};
+/* parada de bus en el camino norte, al lado contrario de la casa de Kyle */
+const BUSDOOR={x:-5.3,z:-32.2};
 function busModel(parent,x,z){const p=[],b=(w,h,d,c,ox,y,oz)=>p.push(box(w,h,d,c,x+ox,y,z+oz,parent));
  const win=new THREE.MeshBasicMaterial({color:0x9fd8ff}),lamp=new THREE.MeshBasicMaterial({color:0xfff2b0}),tail=new THREE.MeshBasicMaterial({color:0xff3b3b});
  b(2.6,2.1,6.4,0xf2b42c,0,1.65,0);b(2.7,.22,6.5,0xf4f1e6,0,2.8,0);b(2.64,.25,6.44,0x2f6fe0,0,1.25,0);
@@ -671,11 +671,11 @@ function busModel(parent,x,z){const p=[],b=(w,h,d,c,ox,y,oz)=>p.push(box(w,h,d,c
  for(const s of[-1.25,1.25])for(const o of[-2.2,2.2]){b(.4,.95,.95,0x17181c,s,.55,o);b(.44,.4,.4,0x9aa3ad,s,.55,o)}
  return p}
 {const first=scene.children.length;
- group(()=>{busModel(scene,-3.2,34)});
- group(()=>{for(const z of[32.2,35.8])box(.14,2.9,.14,0x2c3038,-8.6,1.45,z);box(2,.14,4.2,0x2f6fe0,-7.9,2.95,34);box(.1,1.7,3.7,0x7fa8c4,-8.65,1.6,34);box(.7,.12,2.8,0x7a5230,-8.2,.75,34);
-  box(.12,2.8,.12,0x2c3038,-7,1.4,37.2);const s=signMesh('BUS',1.6,.5);s.position.set(-7,3,37.2);s.rotation.y=Math.PI/2;s.material.side=THREE.DoubleSide;scene.add(s)});
+ group(()=>{busModel(scene,-3.2,-34)});
+ group(()=>{for(const z of[-35.8,-32.2])box(.14,2.9,.14,0x2c3038,-8.6,1.45,z);box(2,.14,4.2,0x2f6fe0,-7.9,2.95,-34);box(.1,1.7,3.7,0x7fa8c4,-8.65,1.6,-34);box(.7,.12,2.8,0x7a5230,-8.2,.75,-34);
+  box(.12,2.8,.12,0x2c3038,-7,1.4,-30.8);const s=signMesh('BUS',1.6,.5);s.position.set(-7,3,-30.8);s.rotation.y=Math.PI/2;s.material.side=THREE.DoubleSide;scene.add(s)});
  for(const c of scene.children.slice(first))shade(c);
- block(-3.2,34,2.6,6.4);block(-8.4,34,.8,4);block(-7,37.2,.3,.3);grid=null;for(const n of npcs)n.path=null}
+ block(-3.2,-34,2.6,6.4);block(-8.4,-34,.8,4);block(-7,-30.8,.3,.3);grid=null;for(const n of npcs)n.path=null}
 
 /* la ciudad de noche: 256 x 240 (cuatro veces la zona del pueblo) */
 const night=new THREE.Scene();
