@@ -59,6 +59,9 @@ button.alt{background:#2a3346;color:var(--paper);border:1px solid #55617a}
 #data{display:grid;grid-template-columns:auto auto;gap:4px 16px;text-align:left;font-size:14px;font-variant-numeric:tabular-nums}
 #data dt{color:#aab3c5}#data dd{margin:0;font-weight:700}
 @media (max-width:700px){#bar .lbl{display:none}#keys{grid-template-columns:auto auto}}
+/* objetivo en la esquina inferior izquierda, sin tapar a Kyle ni los mensajes */
+@media (pointer:fine){#goal{top:auto;bottom:16px;right:auto;width:max-content;max-width:230px}#talk{max-width:min(520px,calc(100% - 520px))}}
+@media (pointer:fine) and (max-width:900px){#goal{max-width:min(260px,70%)}#talk{bottom:170px;max-width:90%}#hint{bottom:118px}}
 </style>
 <div id="c"></div>
 <div id="bar"><button id="binv" title="Inventario (I)" aria-label="Inventario">🎒<span class="lbl"> Inventario (I)</span></button><button id="bmov" title="Móvil (M)" aria-label="Móvil">📱<span class="lbl"> Móvil (M)</span></button><button id="bsav" title="Guardados (Y)" aria-label="Guardados">💾<span class="lbl"> Guardados (Y)</span></button><button id="bmenu" title="Menú (P o Esc)" aria-label="Menú">⏸<span class="lbl"> Menú (P)</span></button></div>
